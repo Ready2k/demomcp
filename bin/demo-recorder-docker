@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Runs the Dockerized MCP with stdio; mounts current repo and /tmp
+exec docker run --rm -i \
+  -v "$PWD:/repo" \
+  -v "/tmp:/tmp" \
+  mcp-demo-recorder

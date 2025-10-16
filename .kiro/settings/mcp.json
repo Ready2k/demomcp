@@ -1,0 +1,58 @@
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": ["fetch"]
+    },
+    "Context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp", "--api-key", "ctx7sk-ba55c4d2-0ffd-4e51-9ec5-8253b9dd6631"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": ["resolve-library-id", "get-library-docs"]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["chrome-devtools-mcp@latest"],
+      "disabled": false,
+      "autoApprove": [
+        "list_pages","new_page","take_snapshot","click","wait_for",
+        "take_screenshot","navigate_page","evaluate_script","list_console_messages",
+        "fill","fill_form","list_network_requests","get_network_request","select_page"
+      ],
+      "disabledTools": []
+    },
+
+    "screen-recorder": {
+      "command": "./bin/screen-recorder-host",
+      "args": [],
+      "env": {},
+      "disabled": false,
+      "autoApprove": [
+        "list_devices",
+        "position_chrome",
+        "start_recording",
+        "stop_recording",
+        "status"
+      ]
+    },
+
+    "demo-recorder": {
+      "command": "./bin/demo-recorder-docker",
+      "args": [],
+      "env": {},
+      "disabled": false,
+      "autoApprove": [
+        "convert_video",
+        "gifify",
+        "optimize_gif",
+        "publish_assets",
+        "mkdocs_snippet",
+        "convert_and_publish"
+      ]
+    }
+  }
+}

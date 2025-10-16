@@ -311,6 +311,90 @@ server.registerTool(
     };
   }
 );
+/* ----------------------------------------------
+   One-shot CLI mode (bypass MCP for quick testing)
+   Run with: MCP_ONESHOT=1 ARGS_JSON='{"inputPath": "...", ...}'
+---------------------------------------------- */
+async function oneShotConvertAndPublish(input: unknown) {
+  const args = ConvertAndPublishSchema.parse(input);
+
+  // 1) Convert to MP4
+  const outBaseName = args.outBaseName ?? "demo";
+  const convOut = join(dirname(args.inputPath), `${outBaseName}.mp4`);
+  const vf = `fps=${args.fps},scale=${args.width}:-1:flags=lanczos`;
+  await run("ffmpeg", [
+    "-y",
+    "-ss", String(args.startSec),
+    ...(args.durationSec ? ["-t", String(args.durationSec)] : []),
+    "-i", args.inputPath,
+    "-vf", vf,
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", String(args.crf),
+    "-pix_fmt", "yuv420p",
+    "-an",
+    convOut
+  ]);
+
+  // 2) Optional GIF
+  let gifPath: string | undefined;
+  if (args.wantGif) {
+    const palette = join(dirname(convOut), `${outBaseName}-palette.png`);
+    const rawGif = join(dirname(convOut), `${outBaseName}.gif`);
+    const vfilter = `fps=${args.fps},scale=${args.width}:-1:flags=lanczos`;
+    await run("ffmpeg", ["-y", "-i", convOut, "-vf", `${vfilter},palettegen`, palette]);
+    await run("ffmpeg", [
+      "-y", "-i", convOut, "-i", palette,
+      "-lavfi", `${vfilter} [x]; [x][1:v] paletteuse=dither=sierra2_4a`,
+      "-an", rawGif
+    ]);
+    const optimized = join(dirname(rawGif), `${basename(rawGif, ".gif")}-optimized.gif`);
+    await run("gifsicle", ["-O3", "--colors", String(args.gifColors), rawGif, "-o", optimized]);
+    gifPath = optimized;
+  }
+
+  // 3) Publish
+  const outDir = join(args.repoRoot, "docs", "assets", "demos", args.slug);
+  await mkdir(outDir, { recursive: true });
+  const outMp4 = join(outDir, "demo.mp4");
+  await cp(convOut, outMp4);
+
+  let outGif: string | undefined;
+  if (gifPath) {
+    outGif = join(outDir, "demo.gif");
+    await cp(gifPath, outGif);
+  }
+
+  const poster = join(outDir, "poster.jpg");
+  await run("ffmpeg", ["-y", "-i", outMp4, "-ss", "00:00:01.000", "-vframes", "1", poster]);
+
+  const base = `/assets/demos/${args.slug}`;
+  const snippet = `<video autoplay loop muted playsinline controls poster="${base}/poster.jpg" style="border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);max-width:100%;">
+  <source src="${base}/demo.mp4" type="video/mp4">
+  <img src="${base}/demo.gif" alt="${outBaseName}">
+</video>
+<p style="margin:.5rem 0 0;color:#666;">⚙️ Live system walkthrough</p>`;
+
+  return { outDir, outMp4, outGif, poster, snippet };
+}
+
+if (process.env.MCP_ONESHOT === "1") {
+  const json = process.env.ARGS_JSON;
+  if (!json) {
+    console.error("MCP_ONESHOT=1 requires ARGS_JSON env with JSON arguments.");
+    process.exit(1);
+  }
+  oneShotConvertAndPublish(JSON.parse(json))
+    .then(result => {
+      console.log(JSON.stringify(result, null, 2));
+      process.exit(0);
+    })
+    .catch(err => {
+      console.error(err?.stack || String(err));
+      process.exit(1);
+    });
+  // Important: do NOT start the stdio transport in one-shot mode.
+  // Return early.
+  // (The lines below must remain AFTER this block.)
+}
 
 /* ----------------------------------------------
    Transport (stdio)

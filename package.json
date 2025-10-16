@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "name": "demo-workflows",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "build": "npm --workspaces run build",
+    "start:docker": "cd packages/demo-recorder-docker && docker build -t mcp-demo-recorder .",
+    "run:docker:oneshot": "docker run --rm -v \"$PWD:/repo\" -v \"/tmp:/tmp\" -e MCP_ONESHOT=1 mcp-demo-recorder"
+  }
+}
