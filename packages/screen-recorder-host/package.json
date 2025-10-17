@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": { "mcp-screen-recorder": "dist/index.js" },
+  "bin": { "mcp-screen-recorder": "bin/mcp-screen-recorder" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js"

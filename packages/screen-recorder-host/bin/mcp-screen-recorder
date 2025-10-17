@@ -1,0 +1,3 @@
+#!/usr/bin/env node
+// ESM entry that just imports the built server
+import('../dist/index.js');
